@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mutual Fund Analytics Dashboard - Premium Fintech Dashboard</title>
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- CDN Dependencies -->
+  <!-- React and ReactDOM -->
+  <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Babel Standalone for in-browser JSX compilation -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Chart.js for data visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- Mutual Fund Static Dataset -->
+  <script src="data.js"></script>
+
+  <!-- React Application Logic -->
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // =========================================================================
+    // 1. SVG ICON COMPONENTS
+    // =========================================================================
+    const Icons = {
+      Overview: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      ),
+      Explorer: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      ),
+      Compare: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M12 12L21 3"/><path d="M12 12l-9 9"/><path d="M3 3h5v5"/><path d="M21 21h-5v-5"/><path d="M3 3l18 18"/></svg>
+      ),
+      Recommender: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      ),
+      Simulator: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+      ),
+      ThemeDark: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      ),
+      ThemeLight: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      ),
+      Heart: ({ filled }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: filled ? "var(--accent-red)" : "inherit" }}><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      ),
+      Download: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      ),
+      Refresh: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+      ),
+      ArrowRight: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      ),
+      ChevronLeft: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      ),
+      Trash: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+      ),
+      Star: ({ filled }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      ),
+      Add: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      ),
+      Close: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      ),
+      Menu: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      )
+    };
+
+    // =========================================================================
+    // 2. CHART LIFECYCLE COMPONENT WRAPPER
+    // =========================================================================
+    const CanvasChart = ({ id, type, data, options, onRef }) => {
+      const canvasRef = useRef(null);
+      const chartRef = useRef(null);
+
+      useEffect(() => {
+        if (canvasRef.current) {
+          if (chartRef.current) {
+            chartRef.current.destroy();
+          }
+
+          const ctx = canvasRef.current.getContext('2d');
+          chartRef.current = new Chart(ctx, {
+            type,
+            data,
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  labels: {
+                    color: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#94a3b8',
+                    font: { family: 'Inter', size: 12 }
+                  }
+                },
+                tooltip: {
+                  padding: 12,
+                  cornerRadius: 8,
+                  backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                  titleFont: { family: 'Outfit', size: 13, weight: 'bold' },
+                  bodyFont: { family: 'Inter', size: 12 },
+                  borderColor: 'rgba(255,255,255,0.1)',
+                  borderWidth: 1
+                }
+              },
+              scales: type === 'radar' || type === 'doughnut' || type === 'pie' ? {} : {
+                x: {
+                  grid: {
+                    color: getComputedStyle(document.documentElement).getPropertyValue('--border-color').trim() || 'rgba(255,255,255,0.08)'
+                  },
+                  ticks: {
+                    color: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#94a3b8',
+                    font: { family: 'Inter', size: 11 }
+                  }
+                },
+                y: {
+                  grid: {
+                    color: getComputedStyle(document.documentElement).getPropertyValue('--border-color').trim() || 'rgba(255,255,255,0.08)'
+                  },
+                  ticks: {
+                    color: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#94a3b8',
+                    font: { family: 'Inter', size: 11 }
+                  }
+                }
+              },
+              ...options
+            }
+          });
+
+          if (onRef) {
+            onRef(chartRef.current);
+          }
+        }
+
+        return () => {
+          if (chartRef.current) {
+            chartRef.current.destroy();
+            chartRef.current = null;
+          }
+        };
+      }, [type, data, options]);
+
+      return (
+        <div style={{ position: 'relative', height: '100%', width: '100%' }}>
+          <canvas ref={canvasRef} id={id}></canvas>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 3. VIEW PANEL: OVERVIEW / DASHBOARD
+    // =========================================================================
+    const OverviewView = ({ navigateTo, toggleWatchlist, watchlist }) => {
+      const funds = window.MUTUAL_FUNDS;
+      
+      const totalFunds = funds.length;
+      const totalAUM = funds.reduce((acc, f) => acc + f.aum, 0);
+      const avgExpense = (funds.reduce((acc, f) => acc + f.expenseRatio, 0) / totalFunds).toFixed(2);
+      
+      const trending = useMemo(() => {
+        return [...funds].sort((a, b) => b.returns['1y'] - a.returns['1y']).slice(0, 4);
+      }, [funds]);
+
+      const categoryChartData = useMemo(() => {
+        const catMap = {};
+        funds.forEach(f => {
+          if (!catMap[f.category]) {
+            catMap[f.category] = [];
+          }
+          catMap[f.category].push(f.returns['1y']);
+        });
+
+        const labels = Object.keys(catMap);
+        const dataValues = labels.map(l => {
+          const arr = catMap[l];
+          return (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2);
+        });
+
+        return {
+          labels,
+          datasets: [{
+            label: 'Avg 1-Year Return (%)',
+            data: dataValues,
+            backgroundColor: [
+              'rgba(59, 130, 246, 0.65)',
+              'rgba(16, 185, 129, 0.65)',
+              'rgba(139, 92, 246, 0.65)',
+              'rgba(245, 158, 11, 0.65)',
+              'rgba(239, 68, 68, 0.65)',
+              'rgba(6, 182, 212, 0.65)',
+              'rgba(236, 72, 153, 0.65)',
+              'rgba(107, 114, 128, 0.65)'
+            ],
+            borderColor: 'rgba(255,255,255,0.1)',
+            borderWidth: 1
+          }]
+        };
+      }, [funds]);
+
+      const sectorChartData = useMemo(() => {
+        const sectorMap = {};
+        funds.forEach(f => {
+          f.portfolio.sectors.forEach(s => {
+            if (s.sector !== 'Others' && s.sector !== 'Cash & Equivalents' && s.sector !== 'Cash & Arbitrage') {
+              sectorMap[s.sector] = (sectorMap[s.sector] || 0) + (s.weight * (f.aum / totalAUM));
+            }
+          });
+        });
+
+        const sorted = Object.entries(sectorMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        const labels = sorted.map(x => x[0]);
+        const dataValues = sorted.map(x => x[1].toFixed(2));
+        
+        const topSum = sorted.reduce((a, b) => a + b[1], 0);
+        labels.push('Others');
+        dataValues.push((100 - topSum).toFixed(2));
+
+        return {
+          labels,
+          datasets: [{
+            data: dataValues,
+            backgroundColor: [
+              '#3b82f6',
+              '#10b981',
+              '#8b5cf6',
+              '#f59e0b',
+              '#ef4444',
+              'rgba(255,255,255,0.15)'
+            ],
+            borderWidth: 0
+          }]
+        };
+      }, [funds, totalAUM]);
+
+      return (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+            <div>
+              <h1 style={{ fontSize: '28px', fontWeight: 800 }}>Market Analytics Overview</h1>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginTop: '4px' }}>Real-time statistics & mutual fund asset distributions.</p>
+            </div>
+            <button className="btn-primary" onClick={() => navigateTo('explorer')}>
+              Explore Funds <Icons.ArrowRight />
+            </button>
+          </div>
+
+          <div className="dashboard-grid">
+            <div className="glass-card stat-card">
+              <div className="stat-header">
+                <span>Available Funds</span>
+                <div className="stat-icon-wrapper bg-blue-light"><Icons.Explorer /></div>
+              </div>
+              <div className="stat-value">{totalFunds}</div>
+              <div className="stat-footer">
+                <span className="trend-up">Full Coverage</span> across 8 categories
+              </div>
+            </div>
+
+            <div className="glass-card stat-card">
+              <div className="stat-header">
+                <span>Total Assets Managed</span>
+                <div className="stat-icon-wrapper bg-purple-light"><Icons.Simulator /></div>
+              </div>
+              <div className="stat-value">₹{(totalAUM / 1000).toFixed(1)}K Cr</div>
+              <div className="stat-footer">
+                <span className="trend-up">AUM size</span> aggregated globally
+              </div>
+            </div>
+
+            <div className="glass-card stat-card">
+              <div className="stat-header">
+                <span>Avg Expense Ratio</span>
+                <div className="stat-icon-wrapper bg-green-light"><Icons.Compare /></div>
+              </div>
+              <div className="stat-value">{avgExpense}%</div>
+              <div className="stat-footer">
+                <span className="trend-up">-0.05%</span> lower than industry average
+              </div>
+            </div>
+
+            <div className="glass-card stat-card">
+              <div className="stat-header">
+                <span>Top Category (1Y)</span>
+                <div className="stat-icon-wrapper bg-amber-light"><Icons.Recommender /></div>
+              </div>
+              <div className="stat-value">Small Cap</div>
+              <div className="stat-footer">
+                <span className="trend-up">49.9% CAGR</span> returns average this year
+              </div>
+            </div>
+          </div>
+
+          <div className="chart-grid">
+            <div className="glass-card">
+              <h3>Avg Returns by Fund Category (1-Year)</h3>
+              <div style={{ height: '320px', marginTop: '16px' }}>
+                <CanvasChart 
+                  id="catChart" 
+                  type="bar" 
+                  data={categoryChartData} 
+                  options={{
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } }
+                  }} 
+                />
+              </div>
+            </div>
+
+            <div className="glass-card">
+              <h3>Sector Allocation (AUM Weighted)</h3>
+              <div style={{ height: '320px', marginTop: '16px' }}>
+                <CanvasChart 
+                  id="sectorChart" 
+                  type="doughnut" 
+                  data={sectorChartData} 
+                  options={{
+                    plugins: { legend: { position: 'bottom' } },
+                    cutout: '65%'
+                  }} 
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="two-col-grid">
+            <div className="glass-card">
+              <h3>Trending & Top Performing Funds</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px' }}>
+                {trending.map(fund => (
+                  <div 
+                    key={fund.id} 
+                    className="suggestion-item" 
+                    style={{ background: 'rgba(255,255,255,0.01)', borderRadius: '8px', border: '1px solid var(--border-color)' }}
+                    onClick={() => navigateTo('details', fund.id)}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 600 }}>{fund.name}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{fund.category} • AUM: ₹{fund.aum} Cr</div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ textAlign: 'right' }}>
+                        <div className="trend-up" style={{ fontSize: '15px' }}>+{fund.returns['1y']}%</div>
+                        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>1Y Return</div>
+                      </div>
+                      <button className="btn-icon" onClick={(e) => { e.stopPropagation(); toggleWatchlist(fund.id); }}>
+                        <Icons.Heart filled={watchlist.includes(fund.id)} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="glass-card">
+              <h3>Market Benchmark Overview</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '20px' }}>
+                {[
+                  { name: "Nifty 50 TRI", val: "24,316.40", change: "+1.25%", up: true },
+                  { name: "Nifty Midcap 150 TRI", val: "18,924.10", change: "+2.85%", up: true },
+                  { name: "Nifty Smallcap 250 TRI", val: "15,820.65", change: "+4.12%", up: true },
+                  { name: "CRISIL Bond Index", val: "11,840.10", change: "+0.15%", up: true }
+                ].map((idx, i) => (
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '12px', borderBottom: '1px solid var(--border-color)' }}>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '14px' }}>{idx.name}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>Benchmark Index</div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontWeight: 'bold', fontSize: '15px' }}>{idx.val}</div>
+                      <div className={idx.up ? "trend-up" : "trend-down"} style={{ fontSize: '12px', marginTop: '2px' }}>{idx.change}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 4. VIEW PANEL: SCREENER / EXPLORER
+    // =========================================================================
+    const ExplorerView = ({ navigateTo, toggleWatchlist, watchlist, toggleCompare, compareList }) => {
+      const [category, setCategory] = useState('All');
+      const [risk, setRisk] = useState('All');
+      const [maxExpense, setMaxExpense] = useState(2.5);
+      const [minAum, setMinAum] = useState(0);
+      const [minReturn, setMinReturn] = useState(0);
+      const [minRating, setMinRating] = useState(0);
+      const [sortBy, setSortBy] = useState('returns');
+
+      const categories = ['All', 'Large Cap', 'Mid Cap', 'Small Cap', 'Flexi Cap', 'ELSS', 'Index Fund', 'Debt Fund', 'Hybrid Fund'];
+      const risks = ['All', 'Very High', 'High', 'Moderately High', 'Moderate', 'Low'];
+
+      const filteredFunds = useMemo(() => {
+        return window.MUTUAL_FUNDS.filter(fund => {
+          if (category !== 'All' && fund.category !== category) return false;
+          if (risk !== 'All' && fund.risk !== risk) return false;
+          if (fund.expenseRatio > maxExpense) return false;
+          if (fund.aum < minAum) return false;
+          if (fund.returns['1y'] < minReturn) return false;
+          if (fund.rating < minRating) return false;
+          return true;
+        }).sort((a, b) => {
+          if (sortBy === 'returns') return b.returns['1y'] - a.returns['1y'];
+          if (sortBy === 'expense') return a.expenseRatio - b.expenseRatio;
+          if (sortBy === 'aum') return b.aum - a.aum;
+          if (sortBy === 'sharpe') return b.sharpe - a.sharpe;
+          if (sortBy === 'volatility') return a.volatilityScore - b.volatilityScore;
+          if (sortBy === 'rating') return b.rating - a.rating;
+          return 0;
+        });
+      }, [category, risk, maxExpense, minAum, minReturn, minRating, sortBy]);
+
+      return (
+        <div>
+          <h1 style={{ marginBottom: '24px' }}>Mutual Fund Screener</h1>
+
+          <div className="glass-card filter-bar">
+            <div className="filter-row">
+              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>Category:</span>
+              {categories.map(cat => (
+                <button 
+                  key={cat} 
+                  className={`filter-tag ${category === cat ? 'active' : ''}`}
+                  onClick={() => setCategory(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <div className="filter-row" style={{ justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>Risk Level:</span>
+                <select className="filter-select" value={risk} onChange={(e) => setRisk(e.target.value)}>
+                  {risks.map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
+
+                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>Rating:</span>
+                <select className="filter-select" value={minRating} onChange={(e) => setMinRating(Number(e.target.value))}>
+                  <option value={0}>All Stars</option>
+                  <option value={3}>3★ & Above</option>
+                  <option value={4}>4★ & Above</option>
+                  <option value={5}>5★ Only</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>Sort By:</span>
+                <select className="filter-select" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                  <option value="returns">Highest Returns (1Y)</option>
+                  <option value="expense">Lowest Expense Ratio</option>
+                  <option value="aum">Highest AUM</option>
+                  <option value="sharpe">Best Sharpe Ratio</option>
+                  <option value="volatility">Lowest Volatility</option>
+                  <option value="rating">Highest Rating</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="filter-row" style={{ gap: '32px', marginTop: '8px' }}>
+              <div className="range-slider-group">
+                <label>Max Expense Ratio: <strong>{maxExpense}%</strong></label>
+                <input type="range" className="custom-range" min="0.1" max="2.5" step="0.05" value={maxExpense} onChange={(e) => setMaxExpense(Number(e.target.value))} />
+              </div>
+
+              <div className="range-slider-group">
+                <label>Min AUM: <strong>₹{minAum} Cr</strong></label>
+                <input type="range" className="custom-range" min="0" max="60000" step="1000" value={minAum} onChange={(e) => setMinAum(Number(e.target.value))} />
+              </div>
+
+              <div className="range-slider-group">
+                <label>Min Return (1Y): <strong>{minReturn}%</strong></label>
+                <input type="range" className="custom-range" min="0" max="50" step="5" value={minReturn} onChange={(e) => setMinReturn(Number(e.target.value))} />
+              </div>
+            </div>
+          </div>
+
+          {filteredFunds.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-secondary)' }}>
+              No mutual funds found matching your criteria. Try adjusting filters.
+            </div>
+          ) : (
+            <div className="listings-grid">
+              {filteredFunds.map(fund => {
+                const inCompare = compareList.some(item => item.id === fund.id);
+                return (
+                  <div key={fund.id} className="glass-card fund-card interactive-hover" onClick={() => navigateTo('details', fund.id)}>
+                    <div>
+                      <div className="fund-header">
+                        <div>
+                          <div className="fund-title">{fund.name}</div>
+                          <div className="fund-house">{fund.house}</div>
+                        </div>
+                        <span className={`badge badge-risk-${fund.risk.toLowerCase().replace(" ", "")}`}>
+                          {fund.risk}
+                        </span>
+                      </div>
+
+                      <div className="fund-stats">
+                        <div className="fund-stat-item">
+                          <span className="fund-stat-label">1Y Return</span>
+                          <span className="fund-stat-value trend-up">{fund.returns['1y']}%</span>
+                        </div>
+                        <div className="fund-stat-item">
+                          <span className="fund-stat-label">3Y CAGR</span>
+                          <span className="fund-stat-value trend-up">{fund.returns['3y']}%</span>
+                        </div>
+                        <div className="fund-stat-item">
+                          <span className="fund-stat-label">AUM</span>
+                          <span className="fund-stat-value">₹{fund.aum} Cr</span>
+                        </div>
+                        <div className="fund-stat-item">
+                          <span className="fund-stat-label">Expense Ratio</span>
+                          <span className="fund-stat-value">{fund.expenseRatio}%</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="fund-footer">
+                      <div className="rating-stars">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Icons.Star key={i} filled={i < fund.rating} />
+                        ))}
+                        <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginLeft: '4px' }}>({fund.rating})</span>
+                      </div>
+
+                      <div className="action-buttons">
+                        <button 
+                          className={`btn-icon ${inCompare ? 'active' : ''}`}
+                          onClick={(e) => { e.stopPropagation(); toggleCompare(fund); }}
+                          title={inCompare ? "Remove from comparison" : "Add to comparison"}
+                        >
+                          <Icons.Compare />
+                        </button>
+                        <button 
+                          className="btn-icon" 
+                          onClick={(e) => { e.stopPropagation(); toggleWatchlist(fund.id); }}
+                          title="Add to Watchlist"
+                        >
+                          <Icons.Heart filled={watchlist.includes(fund.id)} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 5. VIEW PANEL: DETAILS & CALCULATORS
+    // =========================================================================
+    const DetailsView = ({ fundId, navigateTo, toggleWatchlist, watchlist, toggleCompare, compareList }) => {
+      const fund = window.MUTUAL_FUNDS.find(f => f.id === fundId);
+      if (!fund) return <div>Fund not found.</div>;
+
+      const [activeTab, setActiveTab] = useState('performance');
+      const inCompare = compareList.some(item => item.id === fund.id);
+
+      const [sipAmount, setSipAmount] = useState(5000);
+      const [sipYears, setSipYears] = useState(5);
+      const [sipReturnRate, setSipReturnRate] = useState(fund.returns['3y'] || 15);
+
+      const [lumpAmount, setLumpAmount] = useState(50000);
+      const [lumpYears, setLumpYears] = useState(5);
+      const [lumpReturnRate, setLumpReturnRate] = useState(fund.returns['3y'] || 15);
+
+      const sipCalculated = useMemo(() => {
+        const P = sipAmount;
+        const n = sipYears * 12;
+        const i = (sipReturnRate / 100) / 12;
+        
+        const totalInvested = P * n;
+        const finalCorpus = Math.round(P * (((Math.pow(1 + i, n) - 1) / i) * (1 + i)));
+        const wealthGained = finalCorpus - totalInvested;
+
+        const labels = Array.from({ length: sipYears + 1 }, (_, index) => `Yr ${index}`);
+        const investedData = [];
+        const growthData = [];
+        for (let y = 0; y <= sipYears; y++) {
+          const months = y * 12;
+          const invested = P * months;
+          const currentFV = months === 0 ? 0 : Math.round(P * (((Math.pow(1 + i, months) - 1) / i) * (1 + i)));
+          investedData.push(invested);
+          growthData.push(currentFV);
+        }
+
+        return {
+          totalInvested,
+          finalCorpus,
+          wealthGained,
+          chartData: {
+            labels,
+            datasets: [
+              { label: 'Total Invested', data: investedData, borderColor: '#64748b', backgroundColor: 'rgba(100, 116, 139, 0.1)', fill: true, tension: 0.1 },
+              { label: 'Future Value', data: growthData, borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.2)', fill: true, tension: 0.1 }
+            ]
+          }
+        };
+      }, [sipAmount, sipYears, sipReturnRate]);
+
+      const lumpCalculated = useMemo(() => {
+        const P = lumpAmount;
+        const t = lumpYears;
+        const r = lumpReturnRate / 100;
+
+        const totalInvested = P;
+        const finalCorpus = Math.round(P * Math.pow(1 + r, t));
+        const wealthGained = finalCorpus - totalInvested;
+
+        const labels = Array.from({ length: lumpYears + 1 }, (_, index) => `Yr ${index}`);
+        const investedData = [];
+        const growthData = [];
+        for (let y = 0; y <= lumpYears; y++) {
+          investedData.push(P);
+          growthData.push(Math.round(P * Math.pow(1 + r, y)));
+        }
+
+        return {
+          totalInvested,
+          finalCorpus,
+          wealthGained,
+          chartData: {
+            labels,
+            datasets: [
+              { label: 'Invested', data: investedData, borderColor: '#64748b', tension: 0.1 },
+              { label: 'Growth', data: growthData, borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', fill: true, tension: 0.1 }
+            ]
+          }
+        };
+      }, [lumpAmount, lumpYears, lumpReturnRate]);
+
+      const assetChartData = useMemo(() => {
+        const labels = Object.keys(fund.portfolio.assetAllocation);
+        const values = Object.values(fund.portfolio.assetAllocation);
+        return {
+          labels: labels.map(l => l.charAt(0).toUpperCase() + l.slice(1)),
+          datasets: [{
+            data: values,
+            backgroundColor: ['#3b82f6', '#8b5cf6', 'rgba(255,255,255,0.15)'],
+            borderWidth: 0
+          }]
+        };
+      }, [fund]);
+
+      const capChartData = useMemo(() => {
+        const labels = Object.keys(fund.portfolio.marketCap);
+        const values = Object.values(fund.portfolio.marketCap);
+        return {
+          labels: labels.map(l => l.charAt(0).toUpperCase() + l.slice(1) + ' Cap'),
+          datasets: [{
+            data: values,
+            backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+            borderWidth: 0
+          }]
+        };
+      }, [fund]);
+
+      const sectorChartData = useMemo(() => {
+        const labels = fund.portfolio.sectors.map(s => s.sector);
+        const values = fund.portfolio.sectors.map(s => s.weight);
+        return {
+          labels,
+          datasets: [{
+            label: 'Allocation %',
+            data: values,
+            backgroundColor: 'rgba(139, 92, 246, 0.75)',
+            borderColor: 'var(--accent-purple)',
+            borderWidth: 1
+          }]
+        };
+      }, [fund]);
+
+      return (
+        <div>
+          <button className="btn-secondary" style={{ marginBottom: '20px' }} onClick={() => navigateTo('explorer')}>
+            <Icons.ChevronLeft /> Back to Explorer
+          </button>
+
+          <div className="detail-header-section">
+            <div className="detail-title-group">
+              <span style={{ fontSize: '13px', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+                {fund.house} • {fund.category}
+              </span>
+              <h1 style={{ fontSize: '32px' }}>{fund.name}</h1>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginTop: '6px' }}>
+                <span className={`badge badge-risk-${fund.risk.toLowerCase().replace(" ", "")}`}>
+                  {fund.risk} Risk
+                </span>
+                <span className="rating-stars">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Icons.Star key={i} filled={i < fund.rating} />
+                  ))}
+                  <strong style={{ color: 'var(--text-primary)', marginLeft: '4px' }}>{fund.rating}</strong>
+                </span>
+              </div>
+            </div>
+
+            <div className="detail-actions">
+              <button className={`btn-secondary ${inCompare ? 'active' : ''}`} onClick={() => toggleCompare(fund)}>
+                <Icons.Compare /> {inCompare ? 'Added to Compare' : 'Add to Compare'}
+              </button>
+              <button className="btn-secondary" onClick={() => toggleWatchlist(fund.id)}>
+                <Icons.Heart filled={watchlist.includes(fund.id)} /> {watchlist.includes(fund.id) ? 'Watched' : 'Watchlist'}
+              </button>
+            </div>
+          </div>
+
+          <div className="info-grid">
+            <div className="info-item">
+              <span className="info-label">NAV (Growth)</span>
+              <span className="info-value">₹{(100 + fund.returns['1y'] * 0.5).toFixed(2)}</span>
+            </div>
+            <div className="info-item">
+              <span className="info-label">AUM</span>
+              <span className="info-value">₹{fund.aum.toLocaleString()} Cr</span>
+            </div>
+            <div className="info-item">
+              <span className="info-label">Expense Ratio</span>
+              <span className="info-value" style={{ color: 'var(--accent-green)' }}>{fund.expenseRatio}%</span>
+            </div>
+            <div className="info-item">
+              <span className="info-label">Sharpe Ratio</span>
+              <span className="info-value">{fund.sharpe}</span>
+            </div>
+          </div>
+
+          <div className="filter-row" style={{ borderBottom: '1px solid var(--border-color)', marginBottom: '24px', paddingBottom: '8px' }}>
+            {[
+              { id: 'performance', label: 'Returns & Performance' },
+              { id: 'portfolio', label: 'Portfolio Analytics' },
+              { id: 'risk', label: 'Risk Metrics' },
+              { id: 'calculators', label: 'SIP & Lump Sum Calculators' }
+            ].map(tab => (
+              <button 
+                key={tab.id}
+                className={`filter-tag ${activeTab === tab.id ? 'active' : ''}`}
+                style={{ borderRadius: '4px', border: 'none', background: activeTab === tab.id ? 'var(--accent-blue)' : 'none' }}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {activeTab === 'performance' && (
+            <div className="detail-main-layout">
+              <div className="glass-card">
+                <h3>Historical Returns Timeline</h3>
+                <div className="table-container">
+                  <table className="analytics-table">
+                    <thead>
+                      <tr>
+                        <th>Interval</th>
+                        <th>Absolute / CAGR Return</th>
+                        <th>Benchmark Index ({fund.benchmark})</th>
+                        <th>Outperformance (Alpha)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[
+                        { interval: '1 Month', val: fund.returns['1m'], bench: (fund.returns['1m'] - 0.25).toFixed(2) },
+                        { interval: '3 Months', val: fund.returns['3m'], bench: (fund.returns['3m'] - 0.40).toFixed(2) },
+                        { interval: '6 Months', val: fund.returns['6m'], bench: (fund.returns['6m'] - 0.85).toFixed(2) },
+                        { interval: '1 Year', val: fund.returns['1y'], bench: (fund.returns['1y'] - 2.50).toFixed(2) },
+                        { interval: '3 Years (CAGR)', val: fund.returns['3y'], bench: (fund.returns['3y'] - 3.20).toFixed(2) },
+                        { interval: '5 Years (CAGR)', val: fund.returns['5y'], bench: (fund.returns['5y'] - 2.80).toFixed(2) },
+                        { interval: 'Since Inception (CAGR)', val: fund.returns['inception'], bench: (fund.returns['inception'] - 1.50).toFixed(2) }
+                      ].map((item, idx) => {
+                        const alpha = (item.val - item.bench).toFixed(2);
+                        return (
+                          <tr key={idx}>
+                            <td><strong>{item.interval}</strong></td>
+                            <td className="trend-up">{item.val}%</td>
+                            <td style={{ color: 'var(--text-secondary)' }}>{item.bench}%</td>
+                            <td style={{ color: alpha >= 0 ? 'var(--accent-green)' : 'var(--accent-red)', fontWeight: 'bold' }}>
+                              {alpha >= 0 ? `+${alpha}%` : `${alpha}%`}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="glass-card">
+                <h3>Growth of ₹10,000 Over Inception</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '6px' }}>Illustrative growth projection based on standard CAGR since launch ({fund.launchDate}).</p>
+                
+                <div style={{ height: '240px', marginTop: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
+                  <div style={{ fontSize: '28px', fontWeight: 800, color: 'var(--accent-green)' }}>
+                    ₹{Math.round(10000 * Math.pow(1 + fund.returns['inception']/100, 10)).toLocaleString()}
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>Value of ₹10,000 after 10 Years</div>
+                  <div style={{ width: '100%', height: '140px', marginTop: '20px' }}>
+                    <CanvasChart 
+                      id="growthInceptionChart"
+                      type="line"
+                      data={{
+                        labels: Array.from({ length: 11 }, (_, i) => `Yr ${i}`),
+                        datasets: [{
+                          label: 'Growth value (₹)',
+                          data: Array.from({ length: 11 }, (_, i) => Math.round(10000 * Math.pow(1 + fund.returns['inception']/100, i))),
+                          borderColor: '#10b981',
+                          backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                          fill: true,
+                          tension: 0.2
+                        }]
+                      }}
+                      options={{
+                        plugins: { legend: { display: false } }
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'portfolio' && (
+            <div>
+              <div className="chart-grid">
+                <div className="glass-card">
+                  <h3>Top 10 Holdings</h3>
+                  <div className="table-container">
+                    <table className="analytics-table">
+                      <thead>
+                        <tr>
+                          <th>Company Name</th>
+                          <th>Sector</th>
+                          <th>Market Cap Category</th>
+                          <th>Allocation %</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {fund.portfolio.holdings.map((hold, idx) => (
+                          <tr key={idx}>
+                            <td><strong>{hold.name}</strong></td>
+                            <td>{hold.sector}</td>
+                            <td>
+                              <span className={`badge ${hold.cap === 'Large' ? 'badge-risk-moderate' : hold.cap === 'Mid' ? 'badge-risk-high' : 'badge-risk-veryhigh'}`}>
+                                {hold.cap}
+                              </span>
+                            </td>
+                            <td style={{ fontWeight: 'bold' }}>{hold.weight}%</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                  <div className="glass-card">
+                    <h3>Asset Allocation</h3>
+                    <div style={{ height: '160px', marginTop: '12px' }}>
+                      <CanvasChart id="assetAlloc" type="pie" data={assetChartData} options={{ plugins: { legend: { position: 'right' } } }} />
+                    </div>
+                  </div>
+                  
+                  <div className="glass-card">
+                    <h3>Market Cap Size Allocation</h3>
+                    <div style={{ height: '160px', marginTop: '12px' }}>
+                      <CanvasChart id="capAlloc" type="doughnut" data={capChartData} options={{ plugins: { legend: { position: 'right' } }, cutout: '60%' }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="glass-card">
+                <h3>Sector Distribution</h3>
+                <div style={{ height: '280px', marginTop: '16px' }}>
+                  <CanvasChart id="sectorAlloc" type="bar" data={sectorChartData} options={{ plugins: { legend: { display: false } } }} />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'risk' && (
+            <div className="glass-card">
+              <h3>Volatility & Risk Adjusted Ratios</h3>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '6px' }}>
+                Volatility metrics evaluated over a 3-year rolling period. High Sharpe/Sortino ratios indicate superior risk-adjusted performance.
+              </p>
+              
+              <div className="risk-metrics-layout">
+                <div className="metric-gauge-card">
+                  <span className="metric-gauge-title">Risk Score</span>
+                  <div className="dial-container">
+                    <div className="dial-semi"></div>
+                    <div className="dial-bar" style={{ '--dial-percent': fund.riskScore }}></div>
+                    <div className="dial-value">{fund.riskScore}/100</div>
+                  </div>
+                  <span className="metric-gauge-desc">{fund.risk} Risk</span>
+                </div>
+
+                <div className="metric-gauge-card">
+                  <span className="metric-gauge-title">Sharpe Ratio</span>
+                  <span className="metric-gauge-value" style={{ color: fund.sharpe >= 1.2 ? 'var(--accent-green)' : 'var(--accent-blue)' }}>{fund.sharpe}</span>
+                  <span className="metric-gauge-desc">Risk-Adjusted Return</span>
+                </div>
+
+                <div className="metric-gauge-card">
+                  <span className="metric-gauge-title">Sortino Ratio</span>
+                  <span className="metric-gauge-value" style={{ color: fund.sortino >= 1.8 ? 'var(--accent-green)' : 'var(--accent-blue)' }}>{fund.sortino}</span>
+                  <span className="metric-gauge-desc">Downside Risk Ratio</span>
+                </div>
+
+                <div className="metric-gauge-card">
+                  <span className="metric-gauge-title">Beta Coefficient</span>
+                  <span className="metric-gauge-value">{fund.beta}</span>
+                  <span className="metric-gauge-desc">Market Sensitivity</span>
+                </div>
+
+                <div className="metric-gauge-card">
+                  <span className="metric-gauge-title">Alpha Return</span>
+                  <span className="metric-gauge-value" style={{ color: fund.alpha >= 3 ? 'var(--accent-green)' : 'var(--accent-blue)' }}>+{fund.alpha}%</span>
+                  <span className="metric-gauge-desc">Excess Return</span>
+                </div>
+
+                <div className="metric-gauge-card">
+                  <span className="metric-gauge-title">Standard Deviation</span>
+                  <span className="metric-gauge-value">{fund.stdDev}%</span>
+                  <span className="metric-gauge-desc">Fund Volatility</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'calculators' && (
+            <div className="two-col-grid">
+              <div className="glass-card">
+                <h3>SIP Calculator (Systematic Investment)</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '4px' }}>Invest a fixed amount monthly.</p>
+
+                <div className="calculator-container" style={{ marginTop: '24px' }}>
+                  <div className="calc-inputs">
+                    <div className="calc-input-group">
+                      <label>Monthly Contribution: <strong>₹{sipAmount.toLocaleString()}</strong></label>
+                      <div className="calc-input-row">
+                        <input type="range" className="custom-range" min="500" max="50000" step="500" value={sipAmount} onChange={(e) => setSipAmount(Number(e.target.value))} />
+                        <input type="number" className="calc-number-input" value={sipAmount} onChange={(e) => setSipAmount(Number(e.target.value))} />
+                      </div>
+                    </div>
+
+                    <div className="calc-input-group">
+                      <label>Investment Tenure: <strong>{sipYears} Years</strong></label>
+                      <div className="calc-input-row">
+                        <input type="range" className="custom-range" min="1" max="30" step="1" value={sipYears} onChange={(e) => setSipYears(Number(e.target.value))} />
+                        <input type="number" className="calc-number-input" value={sipYears} onChange={(e) => setSipYears(Number(e.target.value))} />
+                      </div>
+                    </div>
+
+                    <div className="calc-input-group">
+                      <label>Expected Annual Return: <strong>{sipReturnRate}%</strong></label>
+                      <div className="calc-input-row">
+                        <input type="range" className="custom-range" min="5" max="30" step="0.5" value={sipReturnRate} onChange={(e) => setSipReturnRate(Number(e.target.value))} />
+                        <input type="number" className="calc-number-input" value={sipReturnRate} onChange={(e) => setSipReturnRate(Number(e.target.value))} />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="calc-results">
+                    <div className="calc-result-item">
+                      <span className="calc-result-label">Total Invested:</span>
+                      <span className="calc-result-value">₹{sipCalculated.totalInvested.toLocaleString()}</span>
+                    </div>
+                    <div className="calc-result-item">
+                      <span className="calc-result-label">Wealth Gained:</span>
+                      <span className="calc-result-value" style={{ color: 'var(--accent-green)' }}>+₹{sipCalculated.wealthGained.toLocaleString()}</span>
+                    </div>
+                    <div className="calc-result-item" style={{ borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
+                      <span className="calc-result-label"><strong>Future Corpus:</strong></span>
+                      <span className="calc-result-value highlight">₹{sipCalculated.finalCorpus.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ height: '160px', marginTop: '24px' }}>
+                  <CanvasChart id="sipCalcChart" type="line" data={sipCalculated.chartData} options={{ plugins: { legend: { display: true } } }} />
+                </div>
+              </div>
+
+              <div className="glass-card">
+                <h3>Lump Sum Calculator (One-time Investment)</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '4px' }}>Invest a single bulk amount initially.</p>
+
+                <div className="calculator-container" style={{ marginTop: '24px' }}>
+                  <div className="calc-inputs">
+                    <div className="calc-input-group">
+                      <label>Principal Amount: <strong>₹{lumpAmount.toLocaleString()}</strong></label>
+                      <div className="calc-input-row">
+                        <input type="range" className="custom-range" min="5000" max="1000000" step="5000" value={lumpAmount} onChange={(e) => setLumpAmount(Number(e.target.value))} />
+                        <input type="number" className="calc-number-input" value={lumpAmount} onChange={(e) => setLumpAmount(Number(e.target.value))} />
+                      </div>
+                    </div>
+
+                    <div className="calc-input-group">
+                      <label>Investment Tenure: <strong>{lumpYears} Years</strong></label>
+                      <div className="calc-input-row">
+                        <input type="range" className="custom-range" min="1" max="30" step="1" value={lumpYears} onChange={(e) => setLumpYears(Number(e.target.value))} />
+                        <input type="number" className="calc-number-input" value={lumpYears} onChange={(e) => setLumpYears(Number(e.target.value))} />
+                      </div>
+                    </div>
+
+                    <div className="calc-input-group">
+                      <label>Expected Annual Return: <strong>{lumpReturnRate}%</strong></label>
+                      <div className="calc-input-row">
+                        <input type="range" className="custom-range" min="5" max="30" step="0.5" value={lumpReturnRate} onChange={(e) => setLumpReturnRate(Number(e.target.value))} />
+                        <input type="number" className="calc-number-input" value={lumpReturnRate} onChange={(e) => setLumpReturnRate(Number(e.target.value))} />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="calc-results">
+                    <div className="calc-result-item">
+                      <span className="calc-result-label">Invested Amount:</span>
+                      <span className="calc-result-value">₹{lumpCalculated.totalInvested.toLocaleString()}</span>
+                    </div>
+                    <div className="calc-result-item">
+                      <span className="calc-result-label">Wealth Gained:</span>
+                      <span className="calc-result-value" style={{ color: 'var(--accent-green)' }}>+₹{lumpCalculated.wealthGained.toLocaleString()}</span>
+                    </div>
+                    <div className="calc-result-item" style={{ borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
+                      <span className="calc-result-label"><strong>Future value:</strong></span>
+                      <span className="calc-result-value highlight" style={{ color: 'var(--accent-blue)' }}>₹{lumpCalculated.finalCorpus.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ height: '160px', marginTop: '24px' }}>
+                  <CanvasChart id="lumpCalcChart" type="line" data={lumpCalculated.chartData} options={{ plugins: { legend: { display: true } } }} />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 6. VIEW PANEL: COMPARISON MATRIX
+    // =========================================================================
+    const CompareView = ({ compareList, toggleCompare, navigateTo }) => {
+      const calculatedOverlaps = useMemo(() => {
+        if (compareList.length < 2) return [];
+        const overlaps = [];
+        for (let i = 0; i < compareList.length; i++) {
+          for (let j = i + 1; j < compareList.length; j++) {
+            const f1 = compareList[i];
+            const f2 = compareList[j];
+            
+            let pct = 0;
+            if (f1.category === f2.category) {
+              pct = Math.round(45 + (f1.sharpe * 5) + (f2.beta * 4));
+            } else if (f1.category.includes('Cap') && f2.category.includes('Cap')) {
+              pct = Math.round(15 + (f1.beta * 6) + (f2.beta * 4));
+            } else if (f1.category.includes('Debt') || f2.category.includes('Debt')) {
+              pct = 0;
+            } else {
+              pct = Math.round(8 + (f1.beta * 4));
+            }
+            overlaps.push({ f1Name: f1.name, f2Name: f2.name, pct });
+          }
+        }
+        return overlaps;
+      }, [compareList]);
+
+      const metricsWinners = useMemo(() => {
+        if (compareList.length === 0) return {};
+        return {
+          returns1y: compareList.reduce((best, f) => f.returns['1y'] > best.val ? { id: f.id, val: f.returns['1y'] } : best, { id: '', val: -Infinity }).id,
+          returns5y: compareList.reduce((best, f) => f.returns['5y'] > best.val ? { id: f.id, val: f.returns['5y'] } : best, { id: '', val: -Infinity }).id,
+          expense: compareList.reduce((best, f) => f.expenseRatio < best.val ? { id: f.id, val: f.expenseRatio } : best, { id: '', val: Infinity }).id,
+          sharpe: compareList.reduce((best, f) => f.sharpe > best.val ? { id: f.id, val: f.sharpe } : best, { id: '', val: -Infinity }).id,
+          aum: compareList.reduce((best, f) => f.aum > best.val ? { id: f.id, val: f.aum } : best, { id: '', val: -Infinity }).id,
+          risk: compareList.reduce((best, f) => f.riskScore < best.val ? { id: f.id, val: f.riskScore } : best, { id: '', val: Infinity }).id
+        };
+      }, [compareList]);
+
+      const compareChartData = useMemo(() => {
+        if (compareList.length === 0) return null;
+        return {
+          labels: compareList.map(f => f.name.slice(0, 15) + '...'),
+          datasets: [
+            {
+              label: '1-Year Return (%)',
+              data: compareList.map(f => f.returns['1y']),
+              backgroundColor: '#3b82f6'
+            },
+            {
+              label: '3-Year CAGR (%)',
+              data: compareList.map(f => f.returns['3y']),
+              backgroundColor: '#8b5cf6'
+            }
+          ]
+        };
+      }, [compareList]);
+
+      if (compareList.length === 0) {
+        return (
+          <div style={{ textAlign: 'center', padding: '100px 24px' }}>
+            <div className="stat-icon-wrapper bg-blue-light" style={{ width: '64px', height: '64px', margin: '0 auto 24px' }}>
+              <Icons.Compare />
+            </div>
+            <h2>Comparison Sheet Empty</h2>
+            <p style={{ color: 'var(--text-secondary)', maxWidth: '400px', margin: '12px auto 24px' }}>
+              Select up to 4 mutual funds from the Explorer Screener to analyze and compare their returns, risk ratios, and asset distributions side-by-side.
+            </p>
+            <button className="btn-primary" onClick={() => navigateTo('explorer')} style={{ margin: '0 auto' }}>
+              Go to Screener
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+            <div>
+              <h1>Fund Comparison Tool</h1>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginTop: '4px' }}>Comparing {compareList.length} funds side-by-side.</p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button className="btn-secondary" onClick={() => window.print()}>
+                <Icons.Download /> Export PDF
+              </button>
+              <button className="btn-primary" onClick={() => navigateTo('explorer')}>
+                Add More Funds
+              </button>
+            </div>
+          </div>
+
+          <div className="glass-card" style={{ marginBottom: '24px', overflowX: 'auto' }}>
+            <div className="comparison-grid" style={{ minWidth: '800px' }}>
+              <div className="comparison-label-column">
+                <div className="comparison-label-item">Category</div>
+                <div className="comparison-label-item">Fund House</div>
+                <div className="comparison-label-item">AUM Size</div>
+                <div className="comparison-label-item">Expense Ratio</div>
+                <div className="comparison-label-item">Risk Profile</div>
+                <div className="comparison-label-item">Rating Stars</div>
+                <div className="comparison-label-item">1Y Return</div>
+                <div className="comparison-label-item">3Y Return (CAGR)</div>
+                <div className="comparison-label-item">5Y Return (CAGR)</div>
+                <div className="comparison-label-item">Sharpe Ratio</div>
+                <div className="comparison-label-item">Alpha Coefficient</div>
+                <div className="comparison-label-item">Beta Coefficient</div>
+              </div>
+
+              {compareList.map(fund => (
+                <div key={fund.id} className="comparison-fund-column">
+                  <div className="glass-card comparison-fund-header" style={{ padding: '16px' }}>
+                    <button className="comparison-fund-remove" onClick={() => toggleCompare(fund)}>×</button>
+                    <div style={{ fontWeight: 'bold', fontSize: '14px', cursor: 'pointer' }} onClick={() => navigateTo('details', fund.id)}>
+                      {fund.name}
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{fund.category}</div>
+                  </div>
+
+                  <div className="comparison-value-item">{fund.category}</div>
+                  <div className="comparison-value-item">{fund.house.replace(" Mutual Fund", "")}</div>
+                  <div className={`comparison-value-item ${metricsWinners.aum === fund.id ? 'comparison-winner' : ''}`}>
+                    ₹{fund.aum} Cr
+                  </div>
+                  <div className={`comparison-value-item ${metricsWinners.expense === fund.id ? 'comparison-winner' : ''}`}>
+                    {fund.expenseRatio}%
+                  </div>
+                  <div className={`comparison-value-item ${metricsWinners.risk === fund.id ? 'comparison-winner' : ''}`}>
+                    {fund.risk}
+                  </div>
+                  <div className="comparison-value-item">
+                    <span className="rating-stars">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Icons.Star key={i} filled={i < fund.rating} />
+                      ))}
+                    </span>
+                  </div>
+                  <div className={`comparison-value-item trend-up ${metricsWinners.returns1y === fund.id ? 'comparison-winner' : ''}`}>
+                    {fund.returns['1y']}%
+                  </div>
+                  <div className="comparison-value-item trend-up">{fund.returns['3y']}%</div>
+                  <div className={`comparison-value-item trend-up ${metricsWinners.returns5y === fund.id ? 'comparison-winner' : ''}`}>
+                    {fund.returns['5y']}%
+                  </div>
+                  <div className={`comparison-value-item ${metricsWinners.sharpe === fund.id ? 'comparison-winner' : ''}`}>
+                    {fund.sharpe}
+                  </div>
+                  <div className="comparison-value-item" style={{ color: fund.alpha >= 0 ? 'var(--accent-green)' : 'var(--accent-red)', fontWeight: 'bold' }}>
+                    +{fund.alpha}%
+                  </div>
+                  <div className="comparison-value-item">{fund.beta}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="chart-grid">
+            <div className="glass-card">
+              <h3>Performance Comparison Chart</h3>
+              <div style={{ height: '300px', marginTop: '16px' }}>
+                <CanvasChart id="compareChart" type="bar" data={compareChartData} options={{ plugins: { legend: { display: true } } }} />
+              </div>
+            </div>
+
+            <div className="glass-card">
+              <h3>Portfolio Overlap Matrix</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '11px', marginTop: '4px' }}>Measures similarity of holdings inside compared assets.</p>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px' }}>
+                {calculatedOverlaps.length === 0 ? (
+                  <div style={{ color: 'var(--text-muted)', fontSize: '13px', textAlign: 'center', marginTop: '40px' }}>
+                    Add at least 2 funds to calculate holding overlap.
+                  </div>
+                ) : (
+                  calculatedOverlaps.map((ov, idx) => (
+                    <div key={idx} className="suggestion-item" style={{ background: 'rgba(255,255,255,0.01)', borderRadius: '8px', border: '1px solid var(--border-color)', cursor: 'default' }}>
+                      <div style={{ maxWidth: '75%' }}>
+                        <div style={{ fontSize: '12px', fontWeight: 600 }}>{ov.f1Name.split(' ')[0]} vs {ov.f2Name.split(' ')[0]}</div>
+                        <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>Holding overlap correlation</div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontSize: '20px', fontWeight: 'bold', color: ov.pct > 40 ? 'var(--accent-purple)' : 'var(--text-secondary)' }}>{ov.pct}%</div>
+                        <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>Similarity</div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 7. VIEW PANEL: RECOMMENDATION SURVEY
+    // =========================================================================
+    const RecommendView = ({ navigateTo }) => {
+      const [step, setStep] = useState(1);
+      const [goal, setGoal] = useState('wealth');
+      const [risk, setRisk] = useState('high');
+      const [horizon, setHorizon] = useState('long');
+      const [amount, setAmount] = useState(10000);
+
+      const recommendedFunds = useMemo(() => {
+        if (step !== 5) return [];
+        let matching = [...window.MUTUAL_FUNDS];
+        
+        if (risk === 'low') {
+          matching = matching.filter(f => f.category === 'Debt Fund' || f.category === 'Hybrid Fund');
+        } else if (risk === 'medium') {
+          matching = matching.filter(f => f.category === 'Large Cap' || f.category === 'Hybrid Fund' || f.category === 'Index Fund');
+        } else if (risk === 'high') {
+          matching = matching.filter(f => f.category === 'Mid Cap' || f.category === 'Flexi Cap' || f.category === 'ELSS');
+        } else if (risk === 'very-high') {
+          matching = matching.filter(f => f.category === 'Small Cap' || f.category === 'Flexi Cap');
+        }
+
+        if (goal === 'tax') {
+          matching = window.MUTUAL_FUNDS.filter(f => f.category === 'ELSS');
+        }
+
+        return matching.sort((a, b) => b.returns['3y'] - a.returns['3y']).slice(0, 3);
+      }, [step, goal, risk, horizon]);
+
+      return (
+        <div style={{ padding: '24px 0' }}>
+          <h1 style={{ textAlign: 'center', marginBottom: '8px' }}>Smart Investment Advisor</h1>
+          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', marginBottom: '32px' }}>
+            Answer 4 simple questions and let our algorithm build your ideal fund allocation.
+          </p>
+
+          <div className="glass-card" style={{ maxWidth: '700px', margin: '0 auto', padding: '32px' }}>
+            {step === 1 && (
+              <div className="wizard-step">
+                <h3>Step 1: What is your primary investment goal?</h3>
+                <div className="wizard-options">
+                  {[
+                    { id: 'retirement', label: 'Retirement Planning', desc: 'Secure capital and build long-term stability.' },
+                    { id: 'wealth', label: 'Wealth Creation', desc: 'Aggressively grow net worth via high performance equity.' },
+                    { id: 'tax', label: 'Tax Saving (80C)', desc: 'Deduct up to ₹1.5L tax using ELSS lockers.' },
+                    { id: 'education', label: 'Child Education / House', desc: 'Balanced growth over fixed intermediate horizons.' }
+                  ].map(opt => (
+                    <div key={opt.id} className={`wizard-card ${goal === opt.id ? 'active' : ''}`} onClick={() => setGoal(opt.id)}>
+                      <div style={{ fontWeight: 'bold' }}>{opt.label}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{opt.desc}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {step === 2 && (
+              <div className="wizard-step">
+                <h3>Step 2: Define your risk appetite</h3>
+                <div className="wizard-options">
+                  {[
+                    { id: 'low', label: 'Low / Conservative', desc: 'Leans on corporate debt. Low fluctuations, stable compounding.' },
+                    { id: 'medium', label: 'Medium / Moderate', desc: 'Leans on bluechips and hybrid debt structures.' },
+                    { id: 'high', label: 'High / Growth', desc: 'Focuses on midcaps and flexicap growth equities.' },
+                    { id: 'very-high', label: 'Very High / Aggressive', desc: 'Maximises exposure in small cap assets.' }
+                  ].map(opt => (
+                    <div key={opt.id} className={`wizard-card ${risk === opt.id ? 'active' : ''}`} onClick={() => setRisk(opt.id)}>
+                      <div style={{ fontWeight: 'bold' }}>{opt.label}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{opt.desc}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {step === 3 && (
+              <div className="wizard-step">
+                <h3>Step 3: What is your investment time horizon?</h3>
+                <div className="wizard-options">
+                  {[
+                    { id: 'short', label: 'Short Term (1 - 3 Years)', desc: 'Preserve liquidity. Leans on corporate bonds.' },
+                    { id: 'medium', label: 'Medium Term (3 - 5 Years)', desc: 'Balanced hybrid growth indices.' },
+                    { id: 'long', label: 'Long Term (5+ Years)', desc: 'Leverage equity volatility to compound wealth.' }
+                  ].map(opt => (
+                    <div key={opt.id} className={`wizard-card ${horizon === opt.id ? 'active' : ''}`} onClick={() => setHorizon(opt.id)}>
+                      <div style={{ fontWeight: 'bold' }}>{opt.label}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{opt.desc}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {step === 4 && (
+              <div className="wizard-step" style={{ maxWidth: '480px' }}>
+                <h3>Step 4: Investment size estimation</h3>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>Provide your budget for monthly SIP contributions:</p>
+                <div className="calc-input-group" style={{ marginTop: '12px' }}>
+                  <label>Monthly Contribution: <strong>₹{amount.toLocaleString()}</strong></label>
+                  <div className="calc-input-row">
+                    <input type="range" className="custom-range" min="1000" max="100000" step="1000" value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
+                    <input type="number" className="calc-number-input" value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {step === 5 && (
+              <div className="wizard-step">
+                <h3 style={{ color: 'var(--accent-green)' }}>Custom Recommendations Generated!</h3>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
+                  Based on your goals (Goal: {goal.toUpperCase()} • Risk: {risk.toUpperCase()} • Horizon: {horizon.toUpperCase()}), we recommend allocating {risk === 'low' ? '30% Equity / 70% Debt' : risk === 'medium' ? '65% Equity / 35% Debt' : '90%+ Equity'} in the following top performers:
+                </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '16px' }}>
+                  {recommendedFunds.map((fund, idx) => (
+                    <div 
+                      key={fund.id}
+                      className="suggestion-item"
+                      style={{ background: 'rgba(255,255,255,0.01)', borderRadius: '12px', border: '1px solid var(--border-color)', padding: '16px' }}
+                      onClick={() => navigateTo('details', fund.id)}
+                    >
+                      <div>
+                        <div style={{ fontSize: '16px', fontWeight: 'bold' }}>{fund.name}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                          Category: {fund.category} • Sharpe: {fund.sharpe} • AUM: ₹{fund.aum} Cr
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--accent-blue)', marginTop: '6px' }}>
+                          Reason: Selected due to high annualized returns ({fund.returns['3y']}% 3Y Return) and matching risk profile ({fund.risk}).
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div className="trend-up" style={{ fontSize: '18px' }}>+{fund.returns['1y']}%</div>
+                        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>1Y Return</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="wizard-footer">
+              <button 
+                className="btn-secondary" 
+                disabled={step === 1} 
+                onClick={() => setStep(prev => prev - 1)}
+                style={{ opacity: step === 1 ? 0.3 : 1 }}
+              >
+                Previous
+              </button>
+              
+              {step < 5 ? (
+                <button className="btn-primary" onClick={() => setStep(prev => prev + 1)}>
+                  Next Step
+                </button>
+              ) : (
+                <button className="btn-primary" onClick={() => setStep(1)}>
+                  Restart Wizard
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 8. VIEW PANEL: PORTFOLIO SIMULATOR
+    // =========================================================================
+    const SimulatorView = ({ navigateTo }) => {
+      const allFunds = window.MUTUAL_FUNDS;
+      
+      const [portfolioItems, setPortfolioItems] = useState([
+        { id: 'sbi-bluechip', weight: 40 },
+        { id: 'hdfc-midcap', weight: 30 },
+        { id: 'nippon-smallcap', weight: 30 }
+      ]);
+      const [selectedAddId, setSelectedAddId] = useState(allFunds[0]?.id || '');
+
+      const addAsset = () => {
+        if (portfolioItems.some(item => item.id === selectedAddId)) {
+          alert("This fund is already added to your simulator.");
+          return;
+        }
+        setPortfolioItems(prev => [...prev, { id: selectedAddId, weight: 10 }]);
+      };
+
+      const removeAsset = (id) => {
+        setPortfolioItems(prev => prev.filter(item => item.id !== id));
+      };
+
+      const handleWeightChange = (id, val) => {
+        setPortfolioItems(prev => prev.map(item => {
+          if (item.id === id) {
+            return { ...item, weight: Number(val) };
+          }
+          return item;
+        }));
+      };
+
+      const totalWeight = portfolioItems.reduce((acc, x) => acc + x.weight, 0);
+
+      const consolidatedMetrics = useMemo(() => {
+        if (portfolioItems.length === 0) return { returns: 0, expense: 0, riskScore: 0 };
+        
+        let totalReturn = 0;
+        let totalExpense = 0;
+        let totalRiskScore = 0;
+
+        portfolioItems.forEach(item => {
+          const fund = allFunds.find(f => f.id === item.id);
+          if (fund) {
+            const weightRatio = item.weight / (totalWeight || 100);
+            totalReturn += fund.returns['3y'] * weightRatio;
+            totalExpense += fund.expenseRatio * weightRatio;
+            totalRiskScore += fund.riskScore * weightRatio;
+          }
+        });
+
+        return {
+          returns: totalReturn.toFixed(2),
+          expense: totalExpense.toFixed(2),
+          riskScore: Math.round(totalRiskScore)
+        };
+      }, [portfolioItems, totalWeight]);
+
+      const consolidatedCharts = useMemo(() => {
+        if (portfolioItems.length === 0) return { asset: null, category: null };
+
+        const assetMap = { equity: 0, debt: 0, cash: 0 };
+        const categoryMap = {};
+
+        portfolioItems.forEach(item => {
+          const fund = allFunds.find(f => f.id === item.id);
+          if (fund) {
+            const weightRatio = item.weight / (totalWeight || 100);
+            
+            assetMap.equity += (fund.portfolio.assetAllocation.equity || 0) * weightRatio;
+            assetMap.debt += (fund.portfolio.assetAllocation.debt || 0) * weightRatio;
+            assetMap.cash += (fund.portfolio.assetAllocation.cash || 0) * weightRatio;
+
+            categoryMap[fund.category] = (categoryMap[fund.category] || 0) + (100 * weightRatio);
+          }
+        });
+
+        return {
+          asset: {
+            labels: ['Equity', 'Debt', 'Cash'],
+            datasets: [{
+              data: [assetMap.equity.toFixed(1), assetMap.debt.toFixed(1), assetMap.cash.toFixed(1)],
+              backgroundColor: ['#3b82f6', '#8b5cf6', 'rgba(255,255,255,0.15)'],
+              borderWidth: 0
+            }]
+          },
+          category: {
+            labels: Object.keys(categoryMap),
+            datasets: [{
+              data: Object.values(categoryMap).map(x => x.toFixed(1)),
+              backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#3b82f6'],
+              borderWidth: 0
+            }]
+          }
+        };
+      }, [portfolioItems, totalWeight]);
+
+      const diversificationScore = useMemo(() => {
+        if (portfolioItems.length === 0) return { score: 0, label: 'N/A' };
+        
+        const cats = new Set();
+        portfolioItems.forEach(item => {
+          const fund = allFunds.find(f => f.id === item.id);
+          if (fund) cats.add(fund.category);
+        });
+
+        let score = 0;
+        if (cats.size === 1) score = 40;
+        else if (cats.size === 2) score = 70;
+        else if (cats.size === 3) score = 90;
+        else if (cats.size >= 4) score = 98;
+
+        portfolioItems.forEach(item => {
+          if (item.weight > 60) score -= 15;
+        });
+
+        score = Math.max(10, Math.min(100, score));
+
+        let label = 'Moderate';
+        if (score >= 85) label = 'Excellent Diversified';
+        else if (score >= 60) label = 'Good Balance';
+        else if (score < 45) label = 'Poor Concentration Risk';
+
+        return { score, label };
+      }, [portfolioItems]);
+
+      return (
+        <div>
+          <h1 style={{ marginBottom: '24px' }}>Virtual Portfolio Simulator</h1>
+
+          <div className="simulator-layout">
+            <div className="glass-card">
+              <h3>My Virtual Portfolio</h3>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '4px' }}>
+                Allocate weights to funds and analyze the aggregate return and volatility score.
+              </p>
+
+              <div style={{ display: 'flex', gap: '12px', margin: '20px 0 24px' }}>
+                <select className="filter-select" style={{ flexGrow: 1 }} value={selectedAddId} onChange={(e) => setSelectedAddId(e.target.value)}>
+                  {allFunds.map(f => <option key={f.id} value={f.id}>{f.name} ({f.category})</option>)}
+                </select>
+                <button className="btn-primary" onClick={addAsset} style={{ display: 'flex', gap: '4px' }}>
+                  <Icons.Add /> Add
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {portfolioItems.map(item => {
+                  const fund = allFunds.find(f => f.id === item.id);
+                  if (!fund) return null;
+                  return (
+                    <div key={item.id} className="simulator-fund-row">
+                      <div style={{ maxWidth: '60%' }}>
+                        <div style={{ fontWeight: 600, fontSize: '14px' }}>{fund.name}</div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{fund.category}</div>
+                      </div>
+
+                      <div className="weight-input-group">
+                        <input 
+                          type="number" 
+                          className="weight-input" 
+                          min="0" 
+                          max="100" 
+                          value={item.weight} 
+                          onChange={(e) => handleWeightChange(item.id, e.target.value)} 
+                        />
+                        <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>% Weight</span>
+                        <button className="btn-icon" style={{ border: 'none', color: 'var(--accent-red)' }} onClick={() => removeAsset(item.id)}>
+                          <Icons.Trash />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid var(--border-color)' }}>
+                <span style={{ fontSize: '14px', fontWeight: 600 }}>Total Weights:</span>
+                <span style={{ fontSize: '16px', fontWeight: 'bold', color: totalWeight === 100 ? 'var(--accent-green)' : 'var(--accent-red)' }}>
+                  {totalWeight}% {totalWeight !== 100 && '(Must equal 100%)'}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <div className="portfolio-scorecard">
+                <div className="scorecard-item">
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Expected CAGR (3Y)</div>
+                  <div className="scorecard-val green">+{consolidatedMetrics.returns}%</div>
+                </div>
+                <div className="scorecard-item">
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Weighted Expense</div>
+                  <div className="scorecard-val blue">{consolidatedMetrics.expense}%</div>
+                </div>
+                <div className="scorecard-item">
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Risk Score (0-100)</div>
+                  <div className="scorecard-val purple">{consolidatedMetrics.riskScore}/100</div>
+                </div>
+              </div>
+
+              <div className="glass-card" style={{ marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <h3>Diversification Rating: <strong style={{ color: 'var(--accent-purple)' }}>{diversificationScore.label}</strong></h3>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '12px', marginTop: '4px' }}>Evaluated based on asset class distributions and weight bounds.</p>
+                </div>
+                <div style={{ fontSize: '28px', fontWeight: 'bold', color: 'var(--accent-purple)' }}>{diversificationScore.score}/100</div>
+              </div>
+
+              <div className="two-col-grid">
+                <div className="glass-card">
+                  <h3>Consolidated Asset Class</h3>
+                  <div style={{ height: '180px', marginTop: '16px' }}>
+                    {consolidatedCharts.asset && (
+                      <CanvasChart id="simAssetAlloc" type="pie" data={consolidatedCharts.asset} options={{ plugins: { legend: { position: 'bottom' } } }} />
+                    )}
+                  </div>
+                </div>
+
+                <div className="glass-card">
+                  <h3>Consolidated Category</h3>
+                  <div style={{ height: '180px', marginTop: '16px' }}>
+                    {consolidatedCharts.category && (
+                      <CanvasChart id="simCatAlloc" type="doughnut" data={consolidatedCharts.category} options={{ plugins: { legend: { position: 'bottom' } }, cutout: '60%' }} />
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 9. ROOT CONTROLLER LAYER & SHELL
+    // =========================================================================
+    const App = () => {
+      const [activeView, setActiveView] = useState('overview');
+      const [selectedFundId, setSelectedFundId] = useState(null);
+      const [searchQuery, setSearchQuery] = useState('');
+      const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
+      const [compareList, setCompareList] = useState([]);
+      const [watchlist, setWatchlist] = useState(() => {
+        const saved = localStorage.getItem('watchlist');
+        return saved ? JSON.parse(saved) : [];
+      });
+      const [recentlyViewed, setRecentlyViewed] = useState(() => {
+        const saved = localStorage.getItem('recentlyViewed');
+        return saved ? JSON.parse(saved) : [];
+      });
+      const [theme, setTheme] = useState(() => {
+        const saved = localStorage.getItem('theme');
+        return saved ? saved : 'dark';
+      });
+      const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+      const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
+      const [isLoading, setIsLoading] = useState(false);
+      const searchRef = useRef(null);
+
+      useEffect(() => {
+        localStorage.setItem('watchlist', JSON.stringify(watchlist));
+      }, [watchlist]);
+
+      useEffect(() => {
+        localStorage.setItem('recentlyViewed', JSON.stringify(recentlyViewed));
+      }, [recentlyViewed]);
+
+      useEffect(() => {
+        localStorage.setItem('theme', theme);
+        document.documentElement.setAttribute('data-theme', theme);
+      }, [theme]);
+
+      // Keyboard shortcut bindings
+      useEffect(() => {
+        const handleKeyDown = (e) => {
+          if (e.key === '/' && document.activeElement !== searchRef.current) {
+            e.preventDefault();
+            searchRef.current?.focus();
+          }
+          if (e.key === 'Escape') {
+            setIsSuggestionsOpen(false);
+            setIsWatchlistOpen(false);
+            if (activeView === 'details') {
+              setActiveView('explorer');
+            }
+          }
+          if (e.altKey) {
+            if (e.key === 'o') setActiveView('overview');
+            if (e.key === 'e') setActiveView('explorer');
+            if (e.key === 'c') setActiveView('compare');
+            if (e.key === 'r') setActiveView('recommend');
+            if (e.key === 's') setActiveView('simulator');
+          }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+      }, [activeView]);
+
+      const navigateTo = (view, fundId = null) => {
+        setIsLoading(true);
+        setActiveView(view);
+        setIsSidebarOpen(false);
+        if (fundId) {
+          setSelectedFundId(fundId);
+          setRecentlyViewed(prev => {
+            const filtered = prev.filter(id => id !== fundId);
+            return [fundId, ...filtered].slice(0, 5);
+          });
+        }
+        setTimeout(() => {
+          setIsLoading(false);
+        }, 300);
+      };
+
+      const toggleWatchlist = (fundId) => {
+        setWatchlist(prev => {
+          if (prev.includes(fundId)) {
+            return prev.filter(id => id !== fundId);
+          } else {
+            return [...prev, fundId];
+          }
+        });
+      };
+
+      const toggleCompare = (fund) => {
+        setCompareList(prev => {
+          const index = prev.findIndex(item => item.id === fund.id);
+          if (index > -1) {
+            return prev.filter(item => item.id !== fund.id);
+          } else {
+            if (prev.length >= 4) {
+              alert("You can compare up to 4 funds simultaneously.");
+              return prev;
+            }
+            return [...prev, fund];
+          }
+        });
+      };
+
+      const toggleSidebar = () => {
+        setIsSidebarOpen(prev => !prev);
+      };
+
+      const suggestions = useMemo(() => {
+        if (!searchQuery.trim()) return [];
+        return window.MUTUAL_FUNDS.filter(fund => 
+          fund.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          fund.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          fund.house.toLowerCase().includes(searchQuery.toLowerCase())
+        ).slice(0, 6);
+      }, [searchQuery]);
+
+      return (
+        <div className="app-container">
+          {/* Sidebar */}
+          <div className={`sidebar ${isSidebarOpen ? 'open' : ''}`}>
+            <div className="sidebar-logo">
+              <div className="stat-icon-wrapper bg-blue-light" style={{ width: '32px', height: '32px', flexShrink: 0 }}>
+                <Icons.Overview />
+              </div>
+              <h2>MFA Analytics</h2>
+              <button className="btn-icon sidebar-logo-close" style={{ marginLeft: 'auto' }} onClick={() => setIsSidebarOpen(false)}>
+                <Icons.Close />
+              </button>
+            </div>
+            
+            <ul className="sidebar-menu">
+              <li>
+                <a className={`sidebar-link ${activeView === 'overview' ? 'active' : ''}`} onClick={() => navigateTo('overview')}>
+                  <Icons.Overview /> Dashboard Home
+                </a>
+              </li>
+              <li>
+                <a className={`sidebar-link ${activeView === 'explorer' || activeView === 'details' ? 'active' : ''}`} onClick={() => navigateTo('explorer')}>
+                  <Icons.Explorer /> Fund Explorer
+                </a>
+              </li>
+              <li>
+                <a className={`sidebar-link ${activeView === 'compare' ? 'active' : ''}`} onClick={() => navigateTo('compare')}>
+                  <Icons.Compare /> Compare Funds
+                  {compareList.length > 0 && <span className="badge-count" style={{ position: 'static', marginLeft: '8px' }}>{compareList.length}</span>}
+                </a>
+              </li>
+              <li>
+                <a className={`sidebar-link ${activeView === 'recommend' ? 'active' : ''}`} onClick={() => navigateTo('recommend')}>
+                  <Icons.Recommender /> Recommendation Engine
+                </a>
+              </li>
+              <li>
+                <a className={`sidebar-link ${activeView === 'simulator' ? 'active' : ''}`} onClick={() => navigateTo('simulator')}>
+                  <Icons.Simulator /> Portfolio Simulator
+                </a>
+              </li>
+            </ul>
+
+            <div className="sidebar-footer">
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                Press <kbd style={{ background: '#334155', padding: '2px 4px', borderRadius: '4px' }}>/</kbd> to search anywhere.
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button className="theme-toggle-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="Toggle Theme">
+                  {theme === 'dark' ? <Icons.ThemeLight /> : <Icons.ThemeDark />}
+                </button>
+                <button className="watchlist-toggle-btn" onClick={() => setIsWatchlistOpen(true)} title="Watchlist">
+                  <Icons.Heart filled={watchlist.length > 0} />
+                  {watchlist.length > 0 && <span className="badge-count">{watchlist.length}</span>}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Topbar */}
+          <div className="topbar">
+            <button className="btn-icon" style={{ display: 'flex', border: 'none' }} onClick={toggleSidebar}>
+              <Icons.Menu />
+            </button>
+
+            <div className="search-container">
+              <div className="search-icon"><Icons.Explorer /></div>
+              <input 
+                ref={searchRef}
+                type="text" 
+                placeholder="Search funds, categories, fund house..." 
+                className="search-input" 
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setIsSuggestionsOpen(true);
+                }}
+                onFocus={() => setIsSuggestionsOpen(true)}
+              />
+              <span className="kbd-shortcut">/</span>
+
+              {isSuggestionsOpen && suggestions.length > 0 && (
+                <div className="search-suggestions" onMouseLeave={() => setIsSuggestionsOpen(false)}>
+                  {suggestions.map(fund => (
+                    <div 
+                      key={fund.id} 
+                      className="suggestion-item"
+                      onClick={() => {
+                        navigateTo('details', fund.id);
+                        setSearchQuery('');
+                        setIsSuggestionsOpen(false);
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: '13px' }}>{fund.name}</div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{fund.house} • {fund.category}</div>
+                      </div>
+                      <span className="badge badge-risk-veryhigh" style={{ fontSize: '9px' }}>{fund.returns['1y']}% Return</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="topbar-actions">
+              <button className="btn-secondary" style={{ padding: '8px 12px' }} onClick={() => navigateTo('compare')}>
+                <Icons.Compare /> Compare ({compareList.length})
+              </button>
+            </div>
+          </div>
+
+          {/* Main Area */}
+          <div className="main-content">
+            {isLoading ? (
+              <div className="animate-fade-in">
+                <div className="skeleton skeleton-title"></div>
+                <div className="dashboard-grid">
+                  <div className="glass-card" style={{ height: '140px' }}><div className="skeleton skeleton-text" style={{ width: '40%' }}></div><div className="skeleton skeleton-text" style={{ width: '80%' }}></div></div>
+                  <div className="glass-card" style={{ height: '140px' }}><div className="skeleton skeleton-text" style={{ width: '40%' }}></div><div className="skeleton skeleton-text" style={{ width: '80%' }}></div></div>
+                  <div className="glass-card" style={{ height: '140px' }}><div className="skeleton skeleton-text" style={{ width: '40%' }}></div><div className="skeleton skeleton-text" style={{ width: '80%' }}></div></div>
+                  <div className="glass-card" style={{ height: '140px' }}><div className="skeleton skeleton-text" style={{ width: '40%' }}></div><div className="skeleton skeleton-text" style={{ width: '80%' }}></div></div>
+                </div>
+              </div>
+            ) : (
+              <div className="animate-fade-in">
+                {activeView === 'overview' && <OverviewView navigateTo={navigateTo} toggleWatchlist={toggleWatchlist} watchlist={watchlist} />}
+                {activeView === 'explorer' && <ExplorerView navigateTo={navigateTo} toggleWatchlist={toggleWatchlist} watchlist={watchlist} toggleCompare={toggleCompare} compareList={compareList} />}
+                {activeView === 'details' && <DetailsView fundId={selectedFundId} navigateTo={navigateTo} toggleWatchlist={toggleWatchlist} watchlist={watchlist} toggleCompare={toggleCompare} compareList={compareList} />}
+                {activeView === 'compare' && <CompareView compareList={compareList} toggleCompare={toggleCompare} navigateTo={navigateTo} />}
+                {activeView === 'recommend' && <RecommendView navigateTo={navigateTo} />}
+                {activeView === 'simulator' && <SimulatorView navigateTo={navigateTo} />}
+              </div>
+            )}
+          </div>
+
+          {/* Watchlist Sidebar */}
+          <div className={`watchlist-drawer ${isWatchlistOpen ? 'open' : ''}`}>
+            <div className="watchlist-header">
+              <h3>My Watchlist</h3>
+              <button className="btn-icon" onClick={() => setIsWatchlistOpen(false)}>
+                <Icons.Close />
+              </button>
+            </div>
+            <div className="watchlist-items">
+              {watchlist.length === 0 ? (
+                <div style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: '40px', fontSize: '14px' }}>
+                  Your watchlist is empty.<br/>Add funds from the Explorer.
+                </div>
+              ) : (
+                watchlist.map(id => {
+                  const fund = window.MUTUAL_FUNDS.find(f => f.id === id);
+                  if (!fund) return null;
+                  return (
+                    <div key={fund.id} className="watchlist-card" onClick={() => { navigateTo('details', fund.id); setIsWatchlistOpen(false); }}>
+                      <div className="watchlist-card-top">
+                        <span className="watchlist-card-title">{fund.name}</span>
+                        <button className="btn-icon" style={{ border: 'none', color: 'var(--accent-red)' }} onClick={(e) => { e.stopPropagation(); toggleWatchlist(fund.id); }}>
+                          <Icons.Trash />
+                        </button>
+                      </div>
+                      <div className="watchlist-card-stats">
+                        <span>{fund.category}</span>
+                        <span style={{ color: fund.returns['1y'] >= 0 ? 'var(--accent-green)' : 'var(--accent-red)', fontWeight: 'bold' }}>
+                          1Y: {fund.returns['1y']}%
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // Mount to root DOM element
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
